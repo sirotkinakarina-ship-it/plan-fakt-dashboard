@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>План / Факт — декабрь 2026</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef1f7;color:#0f172a;
+  font:14px/1.45 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased}
+.wrap{max-width:1520px;margin:0 auto;padding:18px 22px 70px}
+
+/* ---------- topbar ---------- */
+.topbar{background:linear-gradient(115deg,#1e1b4b 0%,#312e81 45%,#4338ca 100%);
+  color:#fff;
+  border-radius:18px;padding:20px 24px;display:flex;flex-wrap:wrap;gap:16px;
+  align-items:center;justify-content:space-between;box-shadow:0 16px 34px -18px rgba(49,46,129,.85)}
+.topbar h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em;color:#fff}
+.topbar .sub{font-size:12.5px;opacity:.85;margin-top:4px;color:#fff}
+.tools{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:7px;background:#fff;color:#312e81;border:0;
+  border-radius:10px;padding:10px 15px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;
+  transition:.16s;white-space:nowrap}
+.btn:hover{transform:translateY(-1px);box-shadow:0 8px 18px -8px rgba(0,0,0,.5)}
+.btn:active{transform:translateY(0)}
+.btn:disabled{opacity:.65;cursor:wait;transform:none;box-shadow:none}
+.btn.ghost{background:rgba(255,255,255,.13);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.btn.ghost:hover{background:rgba(255,255,255,.22)}
+.btn.sm{padding:7px 11px;font-size:12.5px;border-radius:9px}
+.sel{background:rgba(255,255,255,.13);color:#fff;border:1px solid rgba(255,255,255,.3);
+  border-radius:10px;padding:10px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;outline:none}
+.sel option{color:#0f172a;background:#fff}
+
+/* ---------- kpi ---------- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:13px;margin-top:16px}
+.kpi{background:#fff;border:1px solid #e6e9f2;border-radius:15px;padding:15px 17px;
+  box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.kpi .lbl{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#7c8798}
+.kpi .val{font-size:25px;font-weight:700;margin-top:5px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi .sub{font-size:11.5px;color:#98a2b3;margin-top:3px}
+
+/* ---------- panels ---------- */
+.grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-top:16px}
+@media(max-width:1040px){.grid2{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid #e6e9f2;border-radius:16px;padding:18px 20px;
+  box-shadow:0 1px 2px rgba(16,24,40,.05);min-width:0}
+.panel h2{margin:0 0 14px;font-size:14.5px;font-weight:700;display:flex;flex-wrap:wrap;gap:8px;
+  align-items:center;justify-content:space-between}
+.panel h2 .hint{font-size:11.5px;font-weight:500;color:#98a2b3}
+
+/* ---------- category cards ---------- */
+.catcards{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+@media(max-width:560px){.catcards{grid-template-columns:1fr}}
+.catcard{border:1px solid #eef0f7;border-radius:12px;padding:12px 14px;background:#fafbff}
+.cattop{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;margin-bottom:9px}
+.cpct{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700}
+.catnums{display:flex;justify-content:space-between;font-size:11.5px;color:#7c8798;margin-top:8px}
+.catnums b{color:#0f172a;font-variant-numeric:tabular-nums}
+
+/* ---------- bars ---------- */
+.bar{height:7px;background:#edf0f8;border-radius:99px;overflow:hidden}
+.bar>div{height:100%;border-radius:99px;transition:width .55s cubic-bezier(.3,.8,.3,1)}
+.good{background:#10b981}.warn{background:#f59e0b}.bad{background:#ef4444}.none{background:#cbd5e1}
+.bar>div.good{background:#10b981}.bar>div.warn{background:#f59e0b}.bar>div.bad{background:#ef4444}
+.pos{color:#059669}.neg{color:#dc2626}
+
+/* ---------- chart ---------- */
+.chartbox{max-height:520px;overflow:auto;padding-right:6px}
+.brow{display:grid;grid-template-columns:158px 1fr 122px 58px;gap:10px;align-items:center;
+  padding:5px 0;font-size:12.5px;border-bottom:1px solid #f4f6fb}
+.brow:last-child{border-bottom:0}
+.bname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#334155;font-weight:500}
+.btracks{min-width:0}
+.btrack{height:6px;background:#f0f3fa;border-radius:99px;overflow:hidden;margin:2.5px 0}
+.bfill{height:100%;border-radius:99px;transition:width .55s cubic-bezier(.3,.8,.3,1)}
+.bfill.plan{background:#c7d2fe}
+.bfill.fact{background:#4f46e5}
+.bval{font-size:11.5px;color:#64748b;text-align:right;font-variant-numeric:tabular-nums}
+.bval b{color:#0f172a}
+.bpct{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;font-size:12px}
+
+/* ---------- table ---------- */
+.tablewrap{overflow:auto;max-height:72vh;border-radius:12px;border:1px solid #eef0f7}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{position:sticky;top:0;z-index:2;background:#f7f9fd;text-align:left;font-size:11.5px;
+  text-transform:uppercase;letter-spacing:.04em;color:#7c8798;font-weight:700;
+  padding:11px 12px;border-bottom:1px solid #e6e9f2;white-space:nowrap;user-select:none}
+thead th[data-sort]{cursor:pointer}
+thead th[data-sort]:hover{color:#312e81;background:#eef2ff}
+thead th[data-sort].sorted{color:#312e81;background:#e8ecff}
+thead th.num{text-align:right}
+thead th .arw{opacity:.4;font-size:10px;margin-left:4px;display:inline-block;min-width:12px}
+thead th.sorted .arw{opacity:1;color:#4338ca;font-weight:700}
+tbody td{padding:9px 12px;border-bottom:1px solid #f4f6fb;vertical-align:middle}
+tbody tr.drow{background:#fff;cursor:pointer}
+tbody tr.drow:hover{background:#f8faff}
+tbody tr.drow.open{background:#f5f6ff}
+tbody tr.crow{background:#fcfcff;font-size:12.5px;color:#475569}
+tbody tr.crow:hover{background:#f6f8ff}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.name{font-weight:600;color:#0f172a;white-space:nowrap}
+td.name .chev{display:inline-block;width:14px;color:#94a3b8;font-size:11px;transition:.15s}
+td.name.sub{font-weight:500;color:#475569;padding-left:22px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:middle}
+.dot.c0{background:#38bdf8}.dot.c1{background:#f97316}.dot.c2{background:#8b5cf6}.dot.c3{background:#10b981}
+td .bar{width:88px;display:inline-block;vertical-align:middle}
+.empty{padding:40px;text-align:center;color:#98a2b3}
+
+/* ---------- toolbar ---------- */
+.toolbar{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:12px}
+.input{flex:1;min-width:180px;border:1px solid #e2e6f0;border-radius:10px;padding:9px 13px;
+  font:inherit;font-size:13px;outline:none;transition:.15s;background:#fbfcff}
+.input:focus{border-color:#a5b4fc;box-shadow:0 0 0 3px rgba(99,102,241,.12)}
+.chip{border:1px solid #e2e6f0;background:#fff;border-radius:99px;padding:7px 13px;font:inherit;
+  font-size:12.5px;font-weight:600;color:#64748b;cursor:pointer;transition:.15s;white-space:nowrap}
+.chip:hover{border-color:#c7d2fe;color:#312e81}
+.chip.on{background:#312e81;border-color:#312e81;color:#fff}
+
+/* ---------- modal ---------- */
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(3px);
+  display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+.modal-bg[hidden]{display:none}
+.modal{background:#fff;border-radius:18px;padding:24px;max-width:820px;width:100%;
+  max-height:88vh;overflow:auto;box-shadow:0 30px 70px -20px rgba(15,23,42,.5)}
+.modal h3{margin:0 0 6px;font-size:17px}
+.modal .hint{font-size:12.5px;color:#7c8798;margin:0 0 16px;line-height:1.55}
+.mapgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.mapgrid label{display:block;font-size:11.5px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.04em;color:#7c8798;margin-bottom:6px}
+.mapgrid select{width:100%;border:1px solid #e2e6f0;border-radius:10px;padding:9px 11px;
+  font:inherit;font-size:13px;background:#fbfcff;outline:none;cursor:pointer}
+.preview{max-height:250px;overflow:auto;border:1px solid #eef0f7;border-radius:10px;margin-bottom:16px}
+.preview table{font-size:12px}
+.preview th{position:static;background:#f7f9fd;cursor:default}
+.modal .actions{display:flex;gap:10px;justify-content:flex-end}
+.btn.primary{background:#4338ca;color:#fff}
+.btn.primary:hover{background:#3730a3}
+.btn.plain{background:#f1f5f9;color:#475569}
+
+/* ---------- toast ---------- */
+#toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,120%);
+  background:#0f172a;color:#fff;padding:13px 22px;border-radius:12px;font-size:13px;
+  font-weight:600;box-shadow:0 16px 34px -12px rgba(0,0,0,.6);transition:.35s;z-index:99;max-width:90vw}
+#toast.show{transform:translate(-50%,0)}
+#toast.err{background:#b91c1c}
+
+/* ---------- PDF-режим: компактно, без обрезки, всё на A3 ---------- */
+body.pdf-mode{background:#eef1f7}
+body.pdf-mode .tools,
+body.pdf-mode .toolbar,
+body.pdf-mode .panel h2 .hint,
+body.pdf-mode .panel h2 select.sel,
+body.pdf-mode .panel h2 > span:last-child{display:none !important}
+body.pdf-mode .chartbox,
+body.pdf-mode .tablewrap{max-height:none !important;overflow:visible !important;border:0}
+body.pdf-mode .topbar{box-shadow:none;border-radius:10px;padding:10px 14px}
+body.pdf-mode .topbar h1{font-size:16px}
+body.pdf-mode .topbar .sub{font-size:11px;margin-top:2px}
+body.pdf-mode .wrap{max-width:1600px;padding:6px 8px 10px}
+body.pdf-mode .kpis{gap:6px;margin-top:8px;grid-template-columns:repeat(6,1fr)}
+body.pdf-mode .kpi{padding:8px 10px;border-radius:10px}
+body.pdf-mode .kpi .lbl{font-size:10px}
+body.pdf-mode .kpi .val{font-size:18px;margin-top:1px}
+body.pdf-mode .kpi .sub{font-size:10px}
+body.pdf-mode .grid2{gap:8px;margin-top:8px;grid-template-columns:1.35fr .9fr}
+body.pdf-mode .panel{padding:10px 12px;border-radius:10px}
+body.pdf-mode .panel h2{margin:0 0 6px;font-size:12.5px}
+body.pdf-mode .catcards{gap:6px}
+body.pdf-mode .catcard{padding:7px 9px}
+body.pdf-mode .cattop{font-size:11.5px;margin-bottom:5px}
+body.pdf-mode .catnums{font-size:10px;margin-top:5px}
+body.pdf-mode .bar{height:5px}
+body.pdf-mode .brow{grid-template-columns:128px 1fr 92px 42px;gap:5px;padding:1px 0;font-size:10.5px;border-bottom-color:#eef1f7}
+body.pdf-mode .btrack{height:4px;margin:1px 0}
+body.pdf-mode .bval,.bpct{font-size:10px}
+body.pdf-mode .chartbox + div{margin-top:6px !important;font-size:10px !important}
+body.pdf-mode table{font-size:10px}
+body.pdf-mode thead th{position:static !important;padding:4px 6px;font-size:9.5px;cursor:default}
+body.pdf-mode tbody td{padding:3px 6px;border-bottom-color:#eef1f7}
+body.pdf-mode tbody tr.crow td{padding:2px 6px;font-size:9.5px}
+body.pdf-mode tbody tr.drow td{font-weight:700;background:#f3f5fb}
+body.pdf-mode td .bar{width:58px}
+body.pdf-mode .chev{display:none}
+body.pdf-mode .panel[style*="margin-top"]{margin-top:8px !important}
+body.pdf-mode .pdf-only{display:block !important;font-size:10.5px;color:#64748b;margin:0 0 6px}
+/* только детализация */
+body.pdf-mode.pdf-detail-only .kpis,
+body.pdf-mode.pdf-detail-only .grid2,
+body.pdf-mode.pdf-detail-only .topbar .tools{display:none !important}
+body.pdf-mode.pdf-detail-only .topbar{padding:8px 12px;margin-bottom:0}
+body.pdf-mode.pdf-detail-only .wrap{padding-top:4px}
+.pdf-only{display:none}
+
+@media print{
+  body{background:#fff}
+  .tools,.toolbar,.modal-bg,#toast{display:none !important}
+  .chartbox,.tablewrap{max-height:none !important;overflow:visible !important}
+  .topbar{box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+<script>
+(function(){
+  var HASH = '7b8628096315c9588389307266a2b9cc9251c80da11f25546ef282bf302b430c';
+  var KEY = 'pf_ok_v1';
+  async function sha256(s){
+    var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+    return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
+  }
+  function showGate(){
+    var d = document.createElement('div');
+    d.id = 'authGate';
+    d.innerHTML = '<div style="position:fixed;inset:0;z-index:99999;background:linear-gradient(115deg,#1e1b4b,#4338ca);display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,sans-serif">' +
+      '<form id="authForm" style="background:#fff;border-radius:16px;padding:28px 26px;max-width:360px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.35)">' +
+      '<div style="font-size:18px;font-weight:700;margin-bottom:6px;color:#0f172a">Plan / Fact</div>' +
+      '<div style="font-size:13px;color:#64748b;margin-bottom:16px">Password</div>' +
+      '<input id="authPass" type="password" placeholder="Password" style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #e2e6f0;border-radius:10px;font-size:14px;margin-bottom:10px;outline:none">' +
+      '<div id="authErr" style="display:none;color:#dc2626;font-size:12.5px;margin-bottom:8px">Wrong password</div>' +
+      '<button type="submit" style="width:100%;border:0;border-radius:10px;padding:11px;background:#4338ca;color:#fff;font-weight:600;font-size:14px;cursor:pointer">OK</button>' +
+      '</form></div>';
+    document.documentElement.appendChild(d);
+    document.getElementById('authForm').addEventListener('submit', async function(e){
+      e.preventDefault();
+      var p = document.getElementById('authPass').value || '';
+      var h = await sha256(p);
+      if (h === HASH) { sessionStorage.setItem(KEY, '1'); d.remove(); document.body.style.visibility = ''; }
+      else { document.getElementById('authErr').style.display = 'block'; }
+    });
+  }
+  if (sessionStorage.getItem(KEY) === '1') return;
+  document.addEventListener('DOMContentLoaded', function(){ document.body.style.visibility = 'hidden'; showGate(); });
+})();
+</script>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div>
+      <h1>План / Факт · Декабрь 2026</h1>
+      <div class="sub">Продажи, шт · <span id="divCount">—</span> подразделений · 4 товарные категории · <span id="srcBadge">демо-данные</span> · <span id="factDateBadge">данные: —</span></div>
+    </div>
+    <div class="tools">
+      <label class="btn"><input type="file" id="fileInput" accept=".csv,.xlsx,.xls,.txt" hidden>📎 Загрузить факт</label>
+      <button class="btn ghost" id="btnTemplate">Шаблон</button>
+      <button class="btn ghost" id="btnExport">CSV</button>
+      <button class="btn ghost" id="btnPdf">📄 PDF</button>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid2">
+    <div class="panel">
+      <h2>
+        <span>План vs Факт по подразделениям</span>
+        <span style="display:flex;gap:8px;flex-wrap:wrap">
+          <select class="sel" id="chartCat" style="background:#f5f6ff;color:#312e81;border:1px solid #e2e6f0;padding:7px 10px;font-size:12px" title="Категория товара">
+            <option value="-1" selected>Все категории</option>
+            <option value="0">Антифриз</option>
+            <option value="1">Тормозная система</option>
+            <option value="2">Фильтры</option>
+            <option value="3">Электрика</option>
+          </select>
+          <select class="sel" id="chartSort" style="background:#f5f6ff;color:#312e81;border:1px solid #e2e6f0;padding:7px 10px;font-size:12px">
+            <option value="pct" selected>по выполнению ↓</option>
+            <option value="plan">по плану ↓</option>
+            <option value="dev">по отклонению ↑</option>
+            <option value="fact">по факту ↓</option>
+          </select>
+          <select class="sel" id="chartTop" style="background:#f5f6ff;color:#312e81;border:1px solid #e2e6f0;padding:7px 10px;font-size:12px">
+            <option value="10">Топ 10</option>
+            <option value="15" selected>Топ 15</option>
+            <option value="25">Топ 25</option>
+            <option value="all">Все</option>
+          </select>
+        </span>
+      </h2>
+      <div class="pdf-only" id="pdfChartNote"></div>
+      <div class="chartbox" id="chart"></div>
+      <div style="display:flex;gap:16px;font-size:11.5px;color:#94a3b8;margin-top:12px">
+        <span><span style="display:inline-block;width:14px;height:6px;border-radius:9px;background:#c7d2fe;margin-right:5px;vertical-align:middle"></span>План</span>
+        <span><span style="display:inline-block;width:14px;height:6px;border-radius:9px;background:#4f46e5;margin-right:5px;vertical-align:middle"></span>Факт</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2><span>Выполнение по категориям</span><span class="hint" id="catHint"></span></h2>
+      <div class="catcards" id="cats"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="detailPanel" style="margin-top:16px">
+    <h2><span>Детализация: подразделение × категория</span><span class="hint">клик по строке — раскрыть категории</span></h2>
+    <div class="toolbar">
+      <input class="input" id="search" type="search" placeholder="Поиск по подразделению…">
+      <button class="chip on" data-cat="-1">Все категории</button>
+      <button class="chip" data-cat="0">Антифриз</button>
+      <button class="chip" data-cat="1">Тормозная система</button>
+      <button class="chip" data-cat="2">Фильтры</button>
+      <button class="chip" data-cat="3">Электрика</button>
+      <button class="btn sm plain" id="btnExpand">Развернуть всё</button>
+      <button class="btn sm plain" id="btnPdfDetail">📄 PDF (развёрнуто)</button>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-sort="name" title="Сортировать по подразделению">Подразделение <span class="arw">↕</span></th>
+            <th data-sort="plan" class="num" title="Сортировать по плану">План, шт <span class="arw">↕</span></th>
+            <th data-sort="fact" class="num" title="Сортировать по факту">Факт, шт <span class="arw">↕</span></th>
+            <th data-sort="dev" class="num" title="Сортировать по отклонению">Отклонение <span class="arw">↕</span></th>
+            <th data-sort="pct" class="num" title="Сортировать по выполнению">Выполнение <span class="arw">↕</span></th>
+            <th data-sort="pct" style="width:110px" title="Сортировать по выполнению">Прогресс <span class="arw">↕</span></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============ МОДАЛКА ЗАГРУЗКИ ============ -->
+<div class="modal-bg" id="modalBg" hidden>
+  <div class="modal">
+    <h3>Загрузка факта</h3>
+    <p class="hint">
+      Файл должен содержать колонки: <b>подразделение</b>, <b>категория</b> (товар), <b>количество</b>.
+      Поддерживаются CSV и Excel. Если колонки определились неверно — укажите их вручную.
+    </p>
+    <div class="mapgrid">
+      <div><label>Подразделение</label><select id="selDiv"></select></div>
+      <div><label>Категория (товар)</label><select id="selCat"></select></div>
+      <div><label>Количество, шт</label><select id="selQty"></select></div>
+    </div>
+    <div class="preview" id="preview"></div>
+    <div class="actions">
+      <button class="btn plain" id="btnCancel">Отмена</button>
+      <button class="btn primary" id="btnApply">Применить</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ==================================================================
+   1. ДАННЫЕ ПЛАНА
+   ================================================================== */
+const CATS = ['Антифриз','Тормозная система','Фильтры','Электрика'];
+
+const RAW = [
+["Балашиха шоссе Энтузиастов",0,6.6,12,1],
+["Балашиха шоссе Энтузиастов",1,4.2,4,2],
+["Балашиха шоссе Энтузиастов",2,63.96666666666667,38,3],
+["Балашиха шоссе Энтузиастов",3,25.390909090909094,19,6],
+["Блюхера",0,1893.4630733944955,1399,299],
+["Блюхера",1,231.3,180,16],
+["Блюхера",2,443.75294117647064,508,27],
+["Блюхера",3,179.88157894736844,155,24],
+["Большевиков",0,203.87027027027028,449,12],
+["Большевиков",1,405.7570356472796,430,17],
+["Большевиков",2,890.9632653061225,1086,71],
+["Большевиков",3,338.1316129032258,382,20],
+["Бумажная",0,152.03305785123968,146,11],
+["Бумажная",1,304.9518181818182,173,11],
+["Бумажная",2,679.4592760180996,454,31],
+["Бумажная",3,238.5896739130435,185,32],
+["В. Новгород",0,109.79379310344828,114,12],
+["В. Новгород",1,309.9505025125628,321,17],
+["В. Новгород",2,603.6773513513514,697,58],
+["В. Новгород",3,359.9959119496856,427,20],
+["В. Новгород Панковка",0,62.10000000000001,36,7],
+["В. Новгород Панковка",1,42.632876712328766,52,12],
+["В. Новгород Панковка",2,175.49352517985614,132,20],
+["В. Новгород Панковка",3,87.8804347826087,100,8],
+["Верхняя (легковые)",0,99.60588235294118,123,21],
+["Верхняя (легковые)",1,256.2,228,31],
+["Верхняя (легковые)",2,753.7527508090616,796,98],
+["Верхняя (легковые)",3,288.225,366,24],
+["Всеволожск Дорога жизни",0,109.90654205607477,112,7],
+["Всеволожск Дорога жизни",1,119.50086206896552,161,10],
+["Всеволожск Дорога жизни",2,553.9604651162791,597,50],
+["Всеволожск Дорога жизни",3,235.14895833333333,271,46],
+["Выборг",0,91.27674418604651,84,15],
+["Выборг",1,200.44500000000002,184,11],
+["Выборг",2,315.0838658146965,289,26],
+["Выборг",3,148.95828220858897,141,24],
+["Гатчина",0,910.1876288659794,624,140],
+["Гатчина",1,184.4828125,101,2],
+["Гатчина",2,258.5470588235294,230,29],
+["Гатчина",3,161.73783783783784,103,32],
+["Декабристов",0,166.1625,117,11],
+["Декабристов",1,400.31181818181824,347,43],
+["Декабристов",2,981.7708463949843,827,76],
+["Декабристов",3,499.5715481171548,309,28],
+["Домостроительная",0,160.425,124,5],
+["Домостроительная",1,158.76,99,11],
+["Домостроительная",2,360.9375,374,20],
+["Домостроительная",3,159.06578947368422,157,0],
+["Дунайский",0,177.31,187,14],
+["Дунайский",1,357.0822972972973,369,30],
+["Дунайский",2,886.5466847090663,821,43],
+["Дунайский",3,497.95232558139537,467,17],
+["Индустриальный",0,248.70188087774295,294,24],
+["Индустриальный",1,553.2788135593221,482,56],
+["Индустриальный",2,1240.6437931034482,1146,105],
+["Индустриальный",3,460.8206680584551,458,60],
+["Кириши",0,29.26388888888889,43,6],
+["Кириши",1,240.97500000000002,120,6],
+["Кириши",2,274.0790322580645,237,21],
+["Кириши",3,100.6701030927835,124,8],
+["Колпино Заводской",0,28.08433734939759,60,3],
+["Колпино Заводской",1,82.39736842105263,142,5],
+["Колпино Заводской",2,148.5667711598746,248,15],
+["Колпино Заводской",3,137.025,159,11],
+["Кондратьевский",0,21.747457627118646,94,1],
+["Кондратьевский",1,39.378343949044584,92,2],
+["Кондратьевский",2,100.55581395348837,174,6],
+["Кондратьевский",3,95.37906976744186,126,4],
+["Красное Село",0,1653.832584269663,1054,32],
+["Красное Село",1,295.8816,238,26],
+["Красное Село",2,702.4982222222222,647,63],
+["Красное Село",3,455.6078244274809,265,42],
+["Краснопутиловская",0,51.800000000000004,84,3],
+["Краснопутиловская",1,99.77692307692308,109,7],
+["Краснопутиловская",2,263.0078431372549,286,4],
+["Краснопутиловская",3,113.08074324324325,161,0],
+["Лигово",0,223.56683168316835,187,15],
+["Лигово",1,431.09433962264154,440,37],
+["Лигово",2,1118.1417211328976,1087,103],
+["Лигово",3,578.5500000000001,586,52],
+["Лобня",0,52.893750000000004,39,2],
+["Лобня",1,39.93559322033899,51,8],
+["Лобня",2,62.04094488188977,168,15],
+["Лобня",3,62.66842105263158,42,4],
+["Маршака",0,121.51467391304348,169,9],
+["Маршака",1,184.81810344827588,123,5],
+["Маршака",2,264.25,350,19],
+["Маршака",3,188.0754716981132,160,12],
+["Металлострой",0,97.7625,79,5],
+["Металлострой",1,132.73953488372095,108,1],
+["Металлострой",2,226.6130681818182,227,37],
+["Металлострой",3,188.3593220338983,144,4],
+["Мск Варшавское",0,40.8,51,1],
+["Мск Варшавское",1,83.79,133,3],
+["Мск Варшавское",2,291.61901408450706,378,37],
+["Мск Варшавское",3,122.23691275167786,147,4],
+["Мск Ленинградское",0,182.28823529411764,950,21],
+["Мск Ленинградское",1,294.2218309859155,345,9],
+["Мск Ленинградское",2,861.517937219731,950,83],
+["Мск Ленинградское",3,418.821052631579,490,59],
+["Мск Римского-Корсакова",0,7.425,11,3],
+["Мск Римского-Корсакова",1,23.1,11,1],
+["Мск Римского-Корсакова",2,196.32941176470587,149,6],
+["Мск Римского-Корсакова",3,6.300000000000001,12,4],
+["Ново-Рыбинская",0,35.28,42,6],
+["Ново-Рыбинская",1,80.85000000000001,63,17],
+["Ново-Рыбинская",2,181.15263157894736,149,6],
+["Ново-Рыбинская",3,88.12921348314607,90,0],
+["Парашютная",0,206.05565217391305,208,15],
+["Парашютная",1,356.66088516746413,389,28],
+["Парашютная",2,717.7298507462688,898,59],
+["Парашютная",3,332.8328990228013,294,15],
+["Придорожная аллея",0,848.5695841392651,1159,159],
+["Придорожная аллея",1,308.30341726618707,273,21],
+["Придорожная аллея",2,599.2598877980365,611,41],
+["Придорожная аллея",3,369.52409638554224,230,12],
+["Ручьи",0,69.1596256684492,113,11],
+["Ручьи",1,97.36918604651163,145,10],
+["Ручьи",2,281.717088607595,411,28],
+["Ручьи",3,142.75344827586207,143,31],
+["Салова",0,157.7116935483871,149,14],
+["Салова",1,176.5900452488688,184,14],
+["Салова",2,242.01800000000003,295,40],
+["Салова",3,189.07325581395352,174,12],
+["Свердлова",0,27.500000000000004,22,1],
+["Свердлова",1,45.1,28,4],
+["Свердлова",2,111.10000000000001,86,3],
+["Свердлова",3,104.50000000000001,54,0],
+["Сестрорецк",0,452.4956662354463,547,6],
+["Сестрорецк",1,210.92142857142858,153,5],
+["Сестрорецк",2,304.66321243523316,280,51],
+["Сестрорецк",3,111.17647058823529,105,16],
+["Скотное",0,121.70967741935483,55,4],
+["Скотное",1,210.13548387096776,141,15],
+["Скотное",2,252.03054545454546,223,20],
+["Скотное",3,116.94375000000001,99,5],
+["Стародеревенская",0,233.5782481751825,1962,26],
+["Стародеревенская",1,439.4515947467167,459,33],
+["Стародеревенская",2,941.2243150684932,1125,93],
+["Стародеревенская",3,389.8840909090909,389,24],
+["Турухтанные (легковые)",0,136.42499999999998,170,8],
+["Турухтанные (легковые)",1,195.43023255813955,196,12],
+["Турухтанные (легковые)",2,396.64372881355933,453,20],
+["Турухтанные (легковые)",3,368.615625,274,24],
+["Ушинского",0,182.08536585365854,135,21],
+["Ушинского",1,272.768932038835,232,18],
+["Ушинского",2,716.9432855280313,759,55],
+["Ушинского",3,457.5375,332,14],
+["Фучика",0,220.45298507462687,189,10],
+["Фучика",1,432.06655948553055,462,30],
+["Фучика",2,865.771408839779,891,93],
+["Фучика",3,515.4658227848101,472,45],
+["Школьная 89",0,111.7438144329897,111,12],
+["Школьная 89",1,148.31021739130435,221,4],
+["Школьная 89",2,298.31002277904327,338,34],
+["Школьная 89",3,170.1588785046729,102,17],
+["Янино",0,16.1,12,1],
+["Янино",1,84.525,14,0],
+["Янино",2,88.84354838709677,61,5],
+["Янино",3,48.375,30,4],
+/* ---- Новые подразделения (план) ---- */
+["Витебский",0,464,0,0],
+["Витебский",1,127,0,0],
+["Витебский",2,345,0,0],
+["Витебский",3,133,0,0],
+["МО Пушкино",0,32,0,0],
+["МО Пушкино",1,35,0,0],
+["МО Пушкино",2,73,0,0],
+["МО Пушкино",3,23,0,0],
+["Мск Кунцево",0,7,0,0],
+["Мск Кунцево",1,26,0,0],
+["Мск Кунцево",2,31,0,0],
+["Мск Кунцево",3,6,0,0],
+["Мск Пикассо",0,64,0,0],
+["Мск Пикассо",1,67,0,0],
+["Мск Пикассо",2,166,0,0],
+["Мск Пикассо",3,68,0,0],
+["Мск Поляны",0,19,0,0],
+["Мск Поляны",1,13,0,0],
+["Мск Поляны",2,45,0,0],
+["Мск Поляны",3,54,0,0],
+["Предпортовая (легковые)",0,127,0,0],
+["Предпортовая (легковые)",1,195,0,0],
+["Предпортовая (легковые)",2,372,0,0],
+["Предпортовая (легковые)",3,206,0,0],
+["Руставели",0,63,0,0],
+["Руставели",1,94,0,0],
+["Руставели",2,270,0,0],
+["Руставели",3,35,0,0]
+];
+
+
+/* ==================================================================
+   1b. Факт подгружается из data/fact.json (ежедневное обновление)
+   ================================================================== */
+/* ==================================================================
+   2. ИНДЕКСЫ И СОСТОЯНИЕ
+   ================================================================== */
+const DIVS = [];
+const P = new Map();
+const K = (d,c)=> d + '|' + c;
+
+RAW.forEach(([d,c,plan,d25,d26])=>{
+  if(!DIVS.includes(d)) DIVS.push(d);
+  P.set(K(d,c), {plan, d25, d26});
+});
+
+const state = {
+  fact: new Map(),
+  source: 'd25',
+  sortKey: 'plan',
+  sortDir: -1,
+  q: '',
+  cat: -1,
+  open: new Set(),
+};
+
+const nf1 = new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1});
+const fmt  = n => nf1.format(Math.round(n*10)/10);
+const fmtInt = n => new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0})
+  .format(Math.round(Number(n)||0));
+const fmtPct = p => (isFinite(p) ? fmt(p) + '%' : '—');
+const esc = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+const F = (d,c)=> state.fact.get(K(d,c)) || 0;
+const pctClass = p => !isFinite(p) || p === 0 ? 'none' : (p >= 100 ? 'good' : p >= 80 ? 'warn' : 'bad');
+
+function statsOf(div, catFilter){
+  let plan = 0, fact = 0;
+  for(let c=0;c<4;c++){
+    if(catFilter >= 0 && catFilter !== c) continue;
+    const p = P.get(K(div,c));
+    plan += p ? Math.round(p.plan) : 0;
+    fact += F(div,c);
+  }
+  return {plan, fact};
+}
+
+/* ==================================================================
+   3. РЕНДЕР
+   ================================================================== */
+function renderAll(){ renderKPI(); renderCats(); renderChart(); renderTable(); }
+
+/** Дата последней загрузки факта → «16.12.2026» или «16.12.2026 10:30» */
+function formatFactDate(v){
+  if(!v) return '';
+  const s = String(v).trim();
+  // yyyy-MM-dd[ HH:mm[:ss]]
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::\d{2})?)?/);
+  if(m){
+    const d = m[3] + '.' + m[2] + '.' + m[1];
+    return m[4] ? (d + ' ' + m[4] + ':' + m[5]) : d;
+  }
+  const dt = new Date(s);
+  if(!isNaN(dt)){
+    const pad = n => String(n).padStart(2,'0');
+    return pad(dt.getDate()) + '.' + pad(dt.getMonth()+1) + '.' + dt.getFullYear() +
+      ' ' + pad(dt.getHours()) + ':' + pad(dt.getMinutes());
+  }
+  return s;
+}
+
+/** Прогноз: факт / прошедшие дни × дни месяца (на 14.12 → ÷13 ×31) */
+function forecastParams(){
+  const year = 2026, month = 11; // декабрь 2026
+  const daysInMonth = new Date(year, month + 1, 0).getDate(); // 31
+  const today = new Date();
+  let elapsed;
+  if (today.getFullYear() === year && today.getMonth() === month) {
+    elapsed = Math.max(1, today.getDate() - 1); // 14.12 → 13
+  } else if (today > new Date(year, month, daysInMonth, 23, 59, 59)) {
+    elapsed = daysInMonth;
+  } else {
+    elapsed = Math.max(1, today.getDate() - 1);
+  }
+  return { elapsed, daysInMonth };
+}
+
+function renderKPI(){
+  let plan = 0, fact = 0, done = 0, total = 0;
+  DIVS.forEach(d=>{
+    const s = statsOf(d, -1);
+    plan += s.plan; fact += s.fact;
+    if(s.plan > 0){ total++; if(s.fact >= s.plan) done++; }
+  });
+  const pct = plan ? fact/plan*100 : 0;
+  const dev = fact - plan;
+  const { elapsed, daysInMonth } = forecastParams();
+  const forecast = elapsed ? fact / elapsed * daysInMonth : 0;
+  const pctF = plan ? forecast / plan * 100 : NaN;
+
+  document.getElementById('divCount').textContent = DIVS.length;
+  document.getElementById('srcBadge').textContent =
+    state.source === 'default' ? (state.sourceTag || 'факт из data/fact.json') :
+    state.source === 'd25' ? 'демо: факт дек 2025' :
+    state.source === 'd26' ? 'демо: факт дек 2026 (MTD)' :
+    state.source === 'file' ? 'загруженный файл' : 'факт не задан';
+
+  const dateLabel = formatFactDate(state.factUpdated || state.factUpdatedAt);
+  const dateEl = document.getElementById('factDateBadge');
+  if (dateEl) dateEl.textContent = dateLabel ? ('данные на ' + dateLabel) : 'данные: —';
+
+  const factSub = state.source === 'none' ? 'факт не загружен'
+    : (dateLabel ? ('загрузка: ' + dateLabel) : (state.source === 'file' ? 'по загруженному файлу' : 'факт загружен'));
+
+  document.getElementById('kpis').innerHTML = `
+    <div class="kpi"><div class="lbl">План, шт</div><div class="val">${fmtInt(plan)}</div>
+      <div class="sub">декабрь 2026</div></div>
+    <div class="kpi"><div class="lbl">Факт, шт</div><div class="val">${fmt(fact)}</div>
+      <div class="sub">${factSub}</div></div>
+    <div class="kpi"><div class="lbl">Прогноз факта, шт</div><div class="val">${fmt(forecast)}</div>
+      <div class="sub">факт ÷ ${elapsed} × ${daysInMonth}${plan ? ' · к плану ' + fmtPct(pctF) : ''}</div></div>
+    <div class="kpi"><div class="lbl">Выполнение</div>
+      <div class="val ${pct>=100?'pos':pct>=80?'':'neg'}">${plan?fmtPct(pct):'—'}</div>
+      <div class="sub">${plan ? (pct>=100?'план выполнен':'до плана не хватает '+fmt(plan-fact)+' шт') : 'план не задан'}</div></div>
+    <div class="kpi"><div class="lbl">Отклонение</div>
+      <div class="val ${dev<0?'neg':dev>0?'pos':''}">${dev>0?'+':''}${fmt(dev)}</div>
+      <div class="sub">факт − план</div></div>
+    <div class="kpi"><div class="lbl">Выполнили план</div><div class="val">${done} / ${total}</div>
+      <div class="sub">${total?Math.round(done/total*100):0}% подразделений</div></div>`;
+}
+
+function renderCats(){
+  let html = '';
+  for(let c=0;c<4;c++){
+    let plan = 0, fact = 0;
+    DIVS.forEach(d=>{
+      const p = P.get(K(d,c));
+      plan += p ? Math.round(p.plan) : 0;
+      fact += F(d,c);
+    });
+    const pct = plan ? fact/plan*100 : NaN;
+    html += `
+      <div class="catcard">
+        <div class="cattop"><span class="dot c${c}"></span>${CATS[c]}
+          <span class="cpct ${pct>=100?'pos':pct>=80?'':'neg'}">${fmtPct(pct)}</span></div>
+        <div class="bar"><div class="${pctClass(pct)}" style="width:${Math.min(100, pct||0)}%"></div></div>
+        <div class="catnums"><span>Факт <b>${fmt(fact)}</b></span><span>План <b>${fmtInt(plan)}</b></span></div>
+      </div>`;
+  }
+  document.getElementById('cats').innerHTML = html;
+}
+
+function renderChart(){
+  const sortBy = document.getElementById('chartSort').value;
+  const top = document.getElementById('chartTop').value;
+  const catFilter = +document.getElementById('chartCat').value;
+
+  let list = DIVS.map(d=>({d, ...statsOf(d, catFilter)}));
+  list.forEach(x => x.pct = x.plan ? x.fact/x.plan*100 : 0);
+
+  const cmp = {
+    plan: (a,b)=> b.plan - a.plan,
+    fact: (a,b)=> b.fact - a.fact,
+    /* % выполнения: от большего к меньшему; без плана — в конец */
+    pct:  (a,b)=> (b.plan ? b.pct : -1) - (a.plan ? a.pct : -1),
+    dev:  (a,b)=> (a.fact-a.plan) - (b.fact-b.plan)
+  }[sortBy];
+  list.sort(cmp);
+
+  const shown = top === 'all' ? list : list.slice(0, +top);
+  const max = Math.max(1, ...shown.map(x=>Math.max(x.plan, x.fact)));
+
+  document.getElementById('chart').innerHTML = shown.map(x=>{
+    const pct = x.plan ? x.fact/x.plan*100 : NaN;
+    return `<div class="brow">
+      <div class="bname" title="${esc(x.d)}">${esc(x.d)}</div>
+      <div class="btracks">
+        <div class="btrack"><div class="bfill plan" style="width:${x.plan/max*100}%"></div></div>
+        <div class="btrack"><div class="bfill fact" style="width:${x.fact/max*100}%"></div></div>
+      </div>
+      <div class="bval"><b>${fmt(x.fact)}</b> / ${fmtInt(x.plan)}</div>
+      <div class="bpct ${pct>=100?'pos':pct>=80?'':'neg'}">${fmtPct(pct)}</div>
+    </div>`;
+  }).join('') || '<div class="empty">Нет данных</div>';
+}
+
+function updateSortHeaders(){
+  document.querySelectorAll('#detailPanel thead th[data-sort]').forEach(th=>{
+    const on = th.dataset.sort === state.sortKey;
+    th.classList.toggle('sorted', on);
+    const arw = th.querySelector('.arw');
+    if(!arw) return;
+    arw.textContent = on ? (state.sortDir > 0 ? '↑' : '↓') : '↕';
+  });
+}
+
+function renderTable(){
+  let list = DIVS.map(d=>({d, ...statsOf(d, state.cat)}));
+  if(state.q) list = list.filter(x => x.d.toLowerCase().includes(state.q));
+
+  const sk = state.sortKey, sd = state.sortDir;
+  list.sort((a,b)=>{
+    if(sk === 'name') return a.d.localeCompare(b.d,'ru') * sd;
+    if(sk === 'plan') return (a.plan - b.plan) * sd;
+    if(sk === 'fact') return (a.fact - b.fact) * sd;
+    if(sk === 'dev')  return ((a.fact-a.plan) - (b.fact-b.plan)) * sd;
+    const pa = a.plan ? a.fact/a.plan : -1, pb = b.plan ? b.fact/b.plan : -1;
+    return (pa - pb) * sd;
+  });
+
+  let html = '';
+  list.forEach(x=>{
+    const pct = x.plan ? x.fact/x.plan*100 : NaN;
+    const dev = x.fact - x.plan;
+    const open = state.open.has(x.d);
+
+    html += `<tr class="drow${open?' open':''}" data-div="${esc(x.d)}">
+      <td class="name"><span class="chev">${open?'▾':'▸'}</span>${esc(x.d)}</td>
+      <td class="num">${fmtInt(x.plan)}</td>
+      <td class="num">${fmt(x.fact)}</td>
+      <td class="num ${dev<0?'neg':dev>0?'pos':''}">${dev>0?'+':''}${fmt(dev)}</td>
+      <td class="num ${pct>=100?'pos':pct>=80?'':'neg'}">${fmtPct(pct)}</td>
+      <td><div class="bar"><div class="${pctClass(pct)}" style="width:${Math.min(100, pct||0)}%"></div></div></td>
+    </tr>`;
+
+    if(open){
+      for(let c=0;c<4;c++){
+        if(state.cat >= 0 && state.cat !== c) continue;
+        const p = P.get(K(x.d,c));
+        const plan = p ? Math.round(p.plan) : 0;
+        const fact = F(x.d,c);
+        const pct2 = plan ? fact/plan*100 : NaN;
+        const dev2 = fact - plan;
+        html += `<tr class="crow">
+          <td class="name sub"><span class="dot c${c}"></span>${CATS[c]}</td>
+          <td class="num">${fmtInt(plan)}</td>
+          <td class="num">${fmt(fact)}</td>
+          <td class="num ${dev2<0?'neg':dev2>0?'pos':''}">${dev2>0?'+':''}${fmt(dev2)}</td>
+          <td class="num ${pct2>=100?'pos':pct2>=80?'':'neg'}">${fmtPct(pct2)}</td>
+          <td><div class="bar"><div class="${pctClass(pct2)}" style="width:${Math.min(100, pct2||0)}%"></div></div></td>
+        </tr>`;
+      }
+    }
+  });
+
+  document.getElementById('tbody').innerHTML = html || '<tr><td colspan="6" class="empty">Ничего не найдено</td></tr>';
+  updateSortHeaders();
+}
+
+/* ==================================================================
+   4. ФАКТ ИЗ data/fact.json / ДЕМО
+   ================================================================== */
+function applyFactRows(rows, sourceLabel){
+  state.fact.clear();
+  const map = new Map();
+  DIVS.forEach(d => map.set(nrm(d), d));
+  let matched = 0, skipped = 0;
+  (rows || []).forEach(row=>{
+    const dRaw = row[0], c = +row[1], qty = +row[2];
+    const div = matchDiv(dRaw, map);
+    if(!div || c < 0 || c > 3 || !qty){ skipped++; return; }
+    const k = K(div, c);
+    state.fact.set(k, (state.fact.get(k) || 0) + qty);
+    matched++;
+  });
+  state.source = sourceLabel || 'default';
+  state.factMeta = { matched, skipped };
+  renderAll();
+  return {matched, skipped};
+}
+
+async function loadFactJson(){
+  let data = null;
+  try{
+    const res = await fetch('data/fact.json', { cache: 'no-store' });
+    if(res.ok) data = await res.json();
+  } catch(err){ /* fallback ниже */ }
+
+  if(!data && window.__FACT_BOOTSTRAP__) data = window.__FACT_BOOTSTRAP__;
+
+  if(data && (data.rows || data).length !== undefined){
+    const rows = data.rows || data;
+    state.sourceTag = data.source || 'fact.json';
+    state.factUpdated = data.updatedAt || data.updated || '';
+    state.factUpdatedAt = data.updatedAt || data.updated || '';
+    applyFactRows(rows, 'default');
+    return;
+  }
+
+  state.fact.clear();
+  state.source = 'none';
+  renderAll();
+  toast('Не загружен факт. Нажмите «Загрузить факт» или обновите data/fact.json.', true);
+}
+
+function loadDemo(kind){
+  state.fact.clear();
+  if(kind === 'none'){ state.source = 'none'; renderAll(); return; }
+  RAW.forEach(([d,c,plan,d25,d26])=>{
+    const v = kind === 'd25' ? d25 : d26;
+    if(v) state.fact.set(K(d,c), v);
+  });
+  state.source = kind;
+  renderAll();
+}
+
+/* ==================================================================
+   5. ЧТЕНИЕ ФАЙЛА
+   ================================================================== */
+function parseCSV(text){
+  const first = text.split(/\r?\n/)[0] || '';
+  const counts = { ';': (first.match(/;/g)||[]).length, ',': (first.match(/,/g)||[]).length, '\t': (first.match(/\t/g)||[]).length };
+  const delim = Object.keys(counts).reduce((a,b)=> counts[a] >= counts[b] ? a : b);
+
+  const rows = []; let row = []; let cell = ''; let q = false;
+  for(let i=0;i<text.length;i++){
+    const ch = text[i];
+    if(q){
+      if(ch === '"'){ if(text[i+1] === '"'){ cell += '"'; i++; } else q = false; }
+      else cell += ch;
+    } else {
+      if(ch === '"') q = true;
+      else if(ch === delim){ row.push(cell); cell = ''; }
+      else if(ch === '\n'){ row.push(cell); rows.push(row); row = []; cell = ''; }
+      else if(ch === '\r'){ /* skip */ }
+      else cell += ch;
+    }
+  }
+  if(cell !== '' || row.length){ row.push(cell); rows.push(row); }
+  return rows;
+}
+
+async function readFile(file){
+  const buf = await file.arrayBuffer();
+
+  if(/\.(xlsx|xls)$/i.test(file.name) && window.XLSX){
+    const wb = XLSX.read(buf, {type:'array'});
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    return XLSX.utils.sheet_to_json(ws, {header:1, defval:'', blankrows:false});
+  }
+
+  let text;
+  try { text = new TextDecoder('utf-8', {fatal:true}).decode(buf); }
+  catch(e){ text = new TextDecoder('windows-1251').decode(buf); }
+  if(text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  return parseCSV(text);
+}
+
+/* ==================================================================
+   6. МАППИНГ КОЛОНОК
+   ================================================================== */
+let pending = null;
+
+const nrm = s => String(s ?? '').toLowerCase().replace(/ё/g,'е')
+  .replace(/[«»"'`]/g,'').replace(/[^a-zа-я0-9]+/g,' ').trim();
+
+function detectCols(headers){
+  const h = headers.map(x => nrm(x));
+  const find = re => h.findIndex(x => re.test(x));
+  return {
+    div: find(/подраздел|combined division|точк|филиал|магазин|дивизион|адрес|наимен|division|склад/),
+    cat: find(/категор|товар|групп|номенклат|category|продукт/),
+    qty: find(/колич|кол во|продаж|факт|шт|qty|quantity|итог|сумма/)
+  };
+}
+
+function matchDiv(raw, map){
+  const n = nrm(raw);
+  if(!n) return null;
+  if(map.has(n)) return map.get(n);
+  for(const [k,v] of map){
+    if(k.startsWith(n) || n.startsWith(k)) return v;
+  }
+  return null;
+}
+
+function matchCat(raw){
+  const t = nrm(raw);
+  if(!t) return -1;
+  if(/антифриз/.test(t)) return 0;
+  if(/тормоз/.test(t)) return 1;
+  if(/фильтр/.test(t)) return 2;
+  if(/электрик/.test(t)) return 3;
+  return -1;
+}
+
+function parseNum(v){
+  if(typeof v === 'number') return v;
+  const s = String(v).replace(/\s|\u00A0/g,'').replace(',', '.').replace(/[^\d.\-]/g,'');
+  const n = parseFloat(s);
+  return isFinite(n) ? n : NaN;
+}
+
+/* ==================================================================
+   7. UI ЗАГРУЗКИ
+   ================================================================== */
+const modalBg = document.getElementById('modalBg');
+
+async function handleFile(file){
+  if(!file) return;
+  try{
+    const rows = (await readFile(file)).filter(r => r.some(c => String(c).trim() !== ''));
+    if(!rows.length) throw new Error('Файл пуст');
+
+    let headerIdx = 0, best = -1;
+    for(let i=0;i<Math.min(rows.length,15);i++){
+      const cells = rows[i].map(c => String(c));
+      const nonEmpty = cells.filter(c => c.trim() !== '').length;
+      const kw = cells.some(c => /категор|товар|подраздел|точк|колич|продаж|шт|факт/i.test(c));
+      const score = nonEmpty + (kw ? 100 : 0);
+      if(score > best){ best = score; headerIdx = i; }
+    }
+
+    const headers = rows[headerIdx].map(c => String(c).trim());
+    const data = rows.slice(headerIdx + 1);
+    if(!data.length) throw new Error('В файле нет строк с данными');
+
+    pending = {headers, rows: data};
+
+    const det = detectCols(headers);
+    const fill = (sel, idx) => {
+      sel.innerHTML = headers.map((h,i) => `<option value="${i}">${esc(h || 'Колонка '+(i+1))}</option>`).join('');
+      if(idx >= 0) sel.value = idx;
+    };
+    fill(document.getElementById('selDiv'), det.div);
+    fill(document.getElementById('selCat'), det.cat);
+    fill(document.getElementById('selQty'), det.qty >= 0 ? det.qty : headers.length - 1);
+
+    let pv = '<table><thead><tr>' + headers.map(h=>`<th>${esc(h)}</th>`).join('') + '</tr></thead><tbody>';
+    data.slice(0,6).forEach(r=>{
+      pv += '<tr>' + headers.map((_,i)=>`<td>${esc(r[i] ?? '')}</td>`).join('') + '</tr>';
+    });
+    pv += '</tbody></table>';
+    document.getElementById('preview').innerHTML = pv;
+
+    modalBg.hidden = false;
+  } catch(err){
+    toast('Ошибка чтения файла: ' + err.message, true);
+  }
+}
+
+function applyMapping(){
+  if(!pending) return;
+  const di = +document.getElementById('selDiv').value;
+  const ci = +document.getElementById('selCat').value;
+  const qi = +document.getElementById('selQty').value;
+
+  const map = new Map();
+  DIVS.forEach(d => map.set(nrm(d), d));
+
+  const fact = new Map();
+  let matched = 0;
+  const badDiv = new Set(), badCat = new Set();
+
+  pending.rows.forEach(r=>{
+    const dRaw = r[di], cRaw = r[ci], qRaw = r[qi];
+    if(dRaw == null || String(dRaw).trim() === '') return;
+    const qty = parseNum(qRaw);
+    if(!isFinite(qty)) return;
+
+    const div = matchDiv(dRaw, map);
+    const cat = matchCat(cRaw);
+
+    if(!div){ badDiv.add(String(dRaw).trim()); return; }
+    if(cat < 0){ badCat.add(String(cRaw).trim()); return; }
+
+    const k = K(div, cat);
+    fact.set(k, (fact.get(k) || 0) + qty);
+    matched++;
+  });
+
+  if(!matched){
+    toast('Не удалось сопоставить ни одной строки. Проверьте колонки.', true);
+    return;
+  }
+
+  state.fact = fact;
+  state.source = 'file';
+  const now = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  state.factUpdated = now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate()) +
+    ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+  state.factUpdatedAt = state.factUpdated;
+  state.sourceTag = 'загруженный файл';
+  modalBg.hidden = true;
+  pending = null;
+  renderAll();
+
+  let msg = `Загружено: ${matched} строк. Итог по факту: ${fmt([...fact.values()].reduce((a,b)=>a+b,0))} шт.`;
+  if(badDiv.size) msg += ` Не найдено подразделений: ${badDiv.size}.`;
+  if(badCat.size) msg += ` Не найдено категорий: ${badCat.size}.`;
+  toast(msg, false);
+}
+
+/* ==================================================================
+   8. ЭКСПОРТ CSV / ШАБЛОН
+   ================================================================== */
+function download(name, text, mime){
+  const blob = new Blob(['\uFEFF' + text], {type: mime || 'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+
+document.getElementById('btnTemplate').onclick = ()=>{
+  const lines = ['Подразделение;Категория;Количество'];
+  DIVS.forEach(d=>{ for(let c=0;c<4;c++) lines.push(`${d};${CATS[c]};`); });
+  download('shablon_fakta.csv', lines.join('\r\n'));
+  toast('Шаблон скачан: shablon_fakta.csv');
+};
+
+document.getElementById('btnExport').onclick = ()=>{
+  const lines = ['Подразделение;Категория;План, шт;Факт, шт;Отклонение;Выполнение, %'];
+  const q = v => String(v).replace(/;/g, ',').replace(/\./g, ',');
+  DIVS.forEach(d=>{
+    for(let c=0;c<4;c++){
+      const p = P.get(K(d,c));
+      const plan = p ? Math.round(p.plan) : 0;
+      const fact = F(d,c);
+      const pct = plan ? (fact/plan*100).toFixed(1) : '';
+      lines.push([d, CATS[c], q(plan), q(fact), q(Math.round((fact-plan)*10)/10), q(pct)].join(';'));
+    }
+  });
+  download('plan_fakt_dekabr_2026.csv', lines.join('\r\n'));
+  toast('Отчёт скачан: plan_fakt_dekabr_2026.csv');
+};
+
+/* ==================================================================
+   9. ЭКСПОРТ PDF (A3 landscape, компактная вёрстка, всё содержимое)
+   ================================================================== */
+function waitFrames(n){
+  return new Promise(resolve=>{
+    const step = () => { if(--n <= 0) resolve(); else requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+
+/** Ищет «спокойную» горизонталь около предполагаемого разрыва страницы */
+function findPdfBreakY(canvas, startY, idealH, searchBand){
+  const end = Math.min(canvas.height, startY + idealH);
+  if (end >= canvas.height) return canvas.height - startY;
+  const ctx = canvas.getContext('2d');
+  const band = Math.min(searchBand, Math.floor(idealH * 0.18));
+  const w = canvas.width;
+  let bestY = end;
+  let bestScore = Infinity;
+  for (let y = end; y >= end - band && y > startY + idealH * 0.72; y--) {
+    const row = ctx.getImageData(0, y, w, 1).data;
+    let diff = 0;
+    for (let x = 0; x < w; x += 8) {
+      const i = x * 4;
+      // ближе к фону #eef1f7 → меньше «сложности» строки
+      diff += Math.abs(row[i] - 238) + Math.abs(row[i+1] - 241) + Math.abs(row[i+2] - 247);
+    }
+    if (diff < bestScore) { bestScore = diff; bestY = y; }
+  }
+  return Math.max(1, bestY - startY);
+}
+
+/**
+ * mode: 'full' — весь отчёт; 'detail' — детализация в развёрнутом виде
+ */
+async function exportPdf(mode, btn){
+  const oldLabel = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ Готовим PDF…';
+
+  const prev = {
+    top: document.getElementById('chartTop').value,
+    sort: document.getElementById('chartSort').value,
+    chartCat: document.getElementById('chartCat').value,
+    open: new Set(state.open),
+    cat: state.cat,
+    q: state.q,
+    search: document.getElementById('search').value,
+    scrollY: window.scrollY
+  };
+
+  try {
+    if (!window.html2canvas || !window.jspdf) {
+      throw new Error('библиотеки PDF не загрузились, проверьте интернет');
+    }
+
+    document.getElementById('chartTop').value = 'all';
+    document.getElementById('chartSort').value = 'pct';
+    document.getElementById('chartCat').value = '-1';
+    // детализация всегда в развёрнутом виде (подразделение × категория)
+    state.open.clear();
+    DIVS.forEach(d => state.open.add(d));
+    state.cat = -1;
+    state.q = '';
+    document.getElementById('search').value = '';
+    document.querySelectorAll('.chip[data-cat]').forEach(c => {
+      c.classList.toggle('on', c.dataset.cat === '-1');
+    });
+    renderAll();
+
+    const note = document.getElementById('pdfChartNote');
+    if (note) {
+      note.textContent = mode === 'detail'
+        ? 'Детализация · все подразделения развёрнуты по категориям'
+        : 'Все подразделения · все категории · % выполнения ↓ · детализация развёрнута';
+    }
+
+    document.body.classList.add('pdf-mode');
+    if (mode === 'detail') document.body.classList.add('pdf-detail-only');
+    window.scrollTo(0, 0);
+    await waitFrames(3);
+    await new Promise(r => setTimeout(r, 160));
+
+    const target = mode === 'detail'
+      ? document.getElementById('detailPanel')
+      : document.querySelector('.wrap');
+
+    const widthPx = Math.max(1520, Math.ceil(target.scrollWidth));
+    const heightPx = Math.ceil(target.scrollHeight);
+    const scale = mode === 'detail' ? 1.55 : 1.65;
+
+    const canvas = await html2canvas(target, {
+      scale,
+      useCORS: true,
+      allowTaint: true,
+      logging: false,
+      backgroundColor: '#eef1f7',
+      width: widthPx,
+      height: heightPx,
+      windowWidth: widthPx,
+      windowHeight: heightPx,
+      scrollX: 0,
+      scrollY: 0,
+      x: 0,
+      y: 0,
+      onclone: (doc) => {
+        const el = mode === 'detail'
+          ? doc.getElementById('detailPanel')
+          : doc.querySelector('.wrap');
+        if (el) {
+          el.style.maxWidth = widthPx + 'px';
+          el.style.width = widthPx + 'px';
+          el.style.margin = '0';
+          el.style.paddingBottom = '8px';
+        }
+        doc.querySelectorAll('.chartbox, .tablewrap').forEach(node => {
+          node.style.maxHeight = 'none';
+          node.style.overflow = 'visible';
+        });
+        // в клоне тоже прячем тулбар детализации
+        doc.querySelectorAll('.toolbar').forEach(node => { node.style.display = 'none'; });
+      }
+    });
+
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a3' });
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+    const margin = 5;
+    const availW = pageW - margin * 2;
+    const availH = pageH - margin * 2;
+
+    const imgW = canvas.width;
+    const imgH = canvas.height;
+    const ratio = availW / imgW;
+    const pageHeightPx = Math.max(1, Math.floor(availH / ratio));
+
+    let y = 0, page = 0;
+    while (y < imgH) {
+      let sliceH = Math.min(pageHeightPx, imgH - y);
+      if (y + sliceH < imgH) {
+        sliceH = findPdfBreakY(canvas, y, sliceH, Math.floor(36 * scale));
+      }
+      if (imgH - y - sliceH < 50 && imgH - y > sliceH) {
+        sliceH = imgH - y;
+      }
+
+      const slice = document.createElement('canvas');
+      slice.width = imgW;
+      slice.height = sliceH;
+      const ctx = slice.getContext('2d');
+      ctx.fillStyle = '#eef1f7';
+      ctx.fillRect(0, 0, imgW, sliceH);
+      ctx.drawImage(canvas, 0, y, imgW, sliceH, 0, 0, imgW, sliceH);
+
+      if (page > 0) pdf.addPage();
+      pdf.addImage(
+        slice.toDataURL('image/jpeg', 0.93),
+        'JPEG',
+        margin,
+        margin,
+        availW,
+        sliceH * ratio
+      );
+
+      y += sliceH;
+      page++;
+      if (page > 40) break;
+    }
+
+    const d = new Date();
+    const stamp = d.getFullYear() + '-' +
+      String(d.getMonth()+1).padStart(2,'0') + '-' +
+      String(d.getDate()).padStart(2,'0');
+    const name = mode === 'detail'
+      ? `plan_fakt_detalizaciya_${stamp}.pdf`
+      : `plan_fakt_dekabr_2026_${stamp}.pdf`;
+    pdf.save(name);
+    toast('PDF сохранён (' + page + ' стр., A3 альбом)');
+  } catch (err) {
+    toast('Ошибка PDF: ' + err.message, true);
+  } finally {
+    document.body.classList.remove('pdf-mode', 'pdf-detail-only');
+    document.getElementById('chartTop').value = prev.top;
+    document.getElementById('chartSort').value = prev.sort;
+    document.getElementById('chartCat').value = prev.chartCat;
+    state.open = prev.open;
+    state.cat = prev.cat;
+    state.q = prev.q;
+    document.getElementById('search').value = prev.search;
+    document.querySelectorAll('.chip[data-cat]').forEach(c => {
+      c.classList.toggle('on', +c.dataset.cat === prev.cat);
+    });
+    const note = document.getElementById('pdfChartNote');
+    if (note) note.textContent = '';
+    const expandBtn = document.getElementById('btnExpand');
+    if (expandBtn) expandBtn.textContent = state.open.size ? 'Свернуть всё' : 'Развернуть всё';
+    renderAll();
+    window.scrollTo(0, prev.scrollY);
+    btn.disabled = false;
+    btn.textContent = oldLabel;
+  }
+}
+
+document.getElementById('btnPdf').onclick = () => exportPdf('full', document.getElementById('btnPdf'));
+document.getElementById('btnPdfDetail').onclick = () => exportPdf('detail', document.getElementById('btnPdfDetail'));
+
+/* ==================================================================
+   10. ТОСТ
+   ================================================================== */
+let toastTimer;
+function toast(msg, isErr){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show' + (isErr ? ' err' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> el.className = '', 5000);
+}
+
+/* ==================================================================
+   11. СОБЫТИЯ
+   ================================================================== */
+document.getElementById('fileInput').addEventListener('change', e=>{
+  handleFile(e.target.files[0]);
+  e.target.value = '';
+});
+
+document.getElementById('chartCat').addEventListener('change', renderChart);
+document.getElementById('chartSort').addEventListener('change', renderChart);
+document.getElementById('chartTop').addEventListener('change', renderChart);
+
+document.getElementById('search').addEventListener('input', e=>{
+  state.q = e.target.value.trim().toLowerCase();
+  renderTable();
+});
+
+document.querySelectorAll('.chip[data-cat]').forEach(ch=>{
+  ch.addEventListener('click', ()=>{
+    document.querySelectorAll('.chip[data-cat]').forEach(c=>c.classList.remove('on'));
+    ch.classList.add('on');
+    state.cat = +ch.dataset.cat;
+    renderTable();
+  });
+});
+
+document.getElementById('tbody').addEventListener('click', e=>{
+  const tr = e.target.closest('tr');
+  if(!tr || !tr.dataset.div || tr.classList.contains('crow')) return;
+  const d = tr.dataset.div;
+  if(state.open.has(d)) state.open.delete(d); else state.open.add(d);
+  renderTable();
+});
+
+document.querySelector('#detailPanel thead').addEventListener('click', e=>{
+  const th = e.target.closest('th[data-sort]');
+  if(!th) return;
+  const k = th.dataset.sort;
+  if(state.sortKey === k) state.sortDir *= -1;
+  else { state.sortKey = k; state.sortDir = k === 'name' ? 1 : -1; }
+  renderTable();
+});
+
+document.getElementById('btnExpand').addEventListener('click', e=>{
+  if(state.open.size){ state.open.clear(); e.target.textContent = 'Развернуть всё'; }
+  else { DIVS.forEach(d => state.open.add(d)); e.target.textContent = 'Свернуть всё'; }
+  renderTable();
+});
+
+document.getElementById('btnCancel').onclick = ()=>{ modalBg.hidden = true; pending = null; };
+document.getElementById('btnApply').onclick = applyMapping;
+modalBg.addEventListener('click', e=>{ if(e.target === modalBg){ modalBg.hidden = true; pending = null; } });
+document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && !modalBg.hidden){ modalBg.hidden = true; pending = null; } });
+
+['dragenter','dragover'].forEach(ev=>{
+  document.addEventListener(ev, e=>{ e.preventDefault(); });
+});
+document.addEventListener('drop', e=>{
+  e.preventDefault();
+  const f = e.dataTransfer?.files?.[0];
+  if(f) handleFile(f);
+});
+
+/* ==================================================================
+   12. СТАРТ — факт из data/fact.json
+   ================================================================== */
+loadFactJson();
+</script>
+</body>
+</html>
