@@ -579,7 +579,8 @@ const fmtPct = p => (isFinite(p) ? fmt(p) + '%' : '—');
 const esc = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 
 const F = (d,c)=> state.fact.get(K(d,c)) || 0;
-const pctClass = p => !isFinite(p) || p === 0 ? 'none' : (p >= 100 ? 'good' : p >= 80 ? 'warn' : 'bad');
+/* прогресс: <50% красный, 50–80% жёлтый, ≥80% зелёный */
+const pctClass = p => !isFinite(p) ? 'none' : (p >= 80 ? 'good' : p >= 50 ? 'warn' : 'bad');
 
 function statsOf(div, catFilter){
   let plan = 0, fact = 0;
