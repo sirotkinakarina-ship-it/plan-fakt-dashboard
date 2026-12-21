@@ -150,6 +150,7 @@ td .bar{width:88px;display:inline-block;vertical-align:middle}
 
 /* ---------- PDF-режим: компактно, без обрезки, всё на A3 ---------- */
 body.pdf-mode{background:#eef1f7}
+body.pdf-mode #visitBadge,
 body.pdf-mode .tools,
 body.pdf-mode .toolbar,
 body.pdf-mode .panel h2 .hint,
@@ -241,7 +242,7 @@ body.pdf-mode.pdf-detail-only .wrap{padding-top:4px}
   <div class="topbar">
     <div>
       <h1>План / Факт · Декабрь 2026</h1>
-      <div class="sub">Продажи, шт · <span id="divCount">—</span> подразделений · 4 товарные категории · <span id="srcBadge">демо-данные</span> · <span id="factDateBadge">данные: —</span></div>
+      <div class="sub">Продажи, шт · <span id="divCount">—</span> подразделений · 4 товарные категории · <span id="srcBadge">демо-данные</span> · <span id="factDateBadge">данные: —</span> · <span id="visitBadge">заходы сегодня: —</span></div>
     </div>
     <div class="tools">
       <label class="btn"><input type="file" id="fileInput" accept=".csv,.xlsx,.xls,.txt" hidden>📎 Загрузить факт</label>
@@ -1361,6 +1362,82 @@ document.addEventListener('drop', e=>{
    12. СТАРТ — факт из data/fact.json
    ================================================================== */
 loadFactJson();
+
+/* ==================================================================
+   13. СЧЁТЧИК ЗАХОДОВ (Netlify / GitHub отдельно, по дням МСК)
+   ================================================================== */
+const VISIT_API = 'https://countapi.mileshilliard.com/api/v1';
+const VISIT_PREFIX = 'ea_pf_v3';
+
+function visitSiteKey(){
+  const h = (location.hostname || '').toLowerCase();
+  if(h.includes('netlify.app')) return 'nl';
+  if(h.includes('github.io')) return 'gh';
+  return '';
+}
+function visitDayMsk(){
+  return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Moscow'}).format(new Date());
+}
+function visitKeys(){
+  const site = visitSiteKey();
+  const day = visitDayMsk();
+  if(!site) return null;
+  return {
+    site, day,
+    pv: VISIT_PREFIX + '_' + site + '_pv_' + day,
+    uv: VISIT_PREFIX + '_' + site + '_uv_' + day
+  };
+}
+async function visitCall(kind, key){
+  const res = await fetch(VISIT_API + '/' + kind + '/' + encodeURIComponent(key), { cache:'no-store' });
+  if(!res.ok && res.status !== 404) throw new Error('visit api ' + res.status);
+  if(res.status === 404) return 0;
+  const data = await res.json();
+  return Number(data.value || 0);
+}
+async function showVisitBadge(keys){
+  const el = document.getElementById('visitBadge');
+  if(!el || !keys) return;
+  try{
+    const n = await visitCall('get', keys.pv);
+    el.textContent = 'заходы сегодня: ' + n;
+  }catch(e){
+    el.textContent = 'заходы сегодня: —';
+  }
+}
+async function trackVisit(){
+  const keys = visitKeys();
+  if(!keys) return;
+  const sessKey = 'pf_visit_' + keys.day + '_' + keys.site;
+  const uniqKey = 'pf_uv_' + keys.day + '_' + keys.site;
+  try{
+    if(!sessionStorage.getItem(sessKey)){
+      sessionStorage.setItem(sessKey, '1');
+      await visitCall('hit', keys.pv);
+    }
+    if(!localStorage.getItem(uniqKey)){
+      localStorage.setItem(uniqKey, '1');
+      await visitCall('hit', keys.uv);
+    }
+  }catch(e){ /* счётчик не должен ломать отчёт */ }
+  showVisitBadge(keys);
+}
+function startVisitTracking(){
+  const unlocked = () => !document.getElementById('authGate') && document.body.style.visibility !== 'hidden';
+  const boot = () => {
+    if(unlocked()){ trackVisit(); return; }
+    const obs = new MutationObserver(()=>{
+      if(unlocked()){ obs.disconnect(); trackVisit(); }
+    });
+    obs.observe(document.documentElement, {childList:true, subtree:true, attributes:true, attributeFilter:['style']});
+    const timer = setInterval(()=>{
+      if(unlocked()){ clearInterval(timer); obs.disconnect(); trackVisit(); }
+    }, 300);
+  };
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+}
+startVisitTracking();
 </script>
 </body>
 </html>
